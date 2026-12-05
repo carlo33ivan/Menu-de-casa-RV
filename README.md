@@ -59,6 +59,7 @@ Al cambiar archivos, sube `V = 'menu-casa-v6'` en `sw.js` (p. ej. `v7`) para que
 - **Porciones:** cada receta del plan tiene porción de adulto y del niño; la lista del súper suma las de cada quien (2 adultos + 1 niño por defecto, se cambia en Casa).
 - **Desayuno y almuerzo del niño:** en la tarjeta del desayuno aparecen juntos: lo de los adultos, su desayuno fijo (leche LALA 100 con avena y fresas) y su almuerzo, que es el mismo platillo de los adultos en su porción; así se cocina todo de una vez.
 - **Shake:** el plan del niño no lo tiene, así que ese día su colación es el bowl de yogurt.
-- **Proponer semana:** *Como el plan* alterna las 2 opciones de cada tiempo; *Con variaciones* mezcla también variaciones y recetas de la casa.
+- **Menú sencillo (Semana → Sencillo):** eliges 2 platillos por tiempo; la opción A va lunes, miércoles, viernes y domingo, y la B martes, jueves y sábado. Se puede repetir el de la semana pasada con un toque.
+- **Proponer semana (Semana → Por día):** *Como el plan* alterna las 2 opciones de cada tiempo; *Con variaciones* mezcla también variaciones y recetas de la casa.
 - **Cambiar un ingrediente:** en cualquier comida, por su equivalente de la tabla (200 g de pollo → 240 g de pescado blanco); la lista se ajusta.
 - **Súper:** arroz, papa y pasta se compran en crudo (el plan los pesa cocidos); las verduras “al gusto” son un estimado.

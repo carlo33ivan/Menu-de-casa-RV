@@ -125,6 +125,15 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .slot .tn small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .slot.empty .tn{color:var(--mute);font-weight:500;border:1px dashed var(--line);border-radius:8px;padding:2px 8px;justify-self:start}
 .slot.libre .tn{color:var(--tom)}
+.simps{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.simp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
+.simp h3{font-size:17px;font-weight:800;margin:2px 4px 8px}
+.sopt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;padding:8px;border-radius:12px;min-height:56px}
+.sopt:active{background:var(--soft)}.sopt:focus-visible{outline:3px solid var(--tom)}
+.sopt .ab{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--lime);color:#1c2a14}
+.sopt+.sopt .ab{background:var(--soft);color:var(--leaf2)}
+.sopt .sn{font-weight:700}.sopt .sn small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.sopt.empty .sn{color:var(--mute);font-weight:600}
 
 /* páginas */
 .page{padding-top:18px}

@@ -12,7 +12,7 @@ const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const UNITS = ['g', 'ml', 'pz', 'taza', 'reb', 'paq', 'scoop', '-'];
-const DEF = { adults: 2, kids: 1, kidName: '', kidFixedDes: true, mode: 'plan' };
+const DEF = { adults: 2, kids: 1, kidName: '', kidFixedDes: true, mode: 'plan', wview: 'simple' };
 
 const S = { tab: 'hoy', hoy: null, week: '', wk: null, list: null, items: [], recipes: [], favs: {}, set: { ...DEF }, uid: '', names: {}, hh: null, hid: '',
   last: null, sheet: null, rq: '', rf: 'all', rview: 'rec', confirm: '', live: 'local', eqItem: 'pechuga de pollo', eqQ: 100 };
@@ -284,6 +284,41 @@ function hoyHTML() {
 }
 
 /* ---------- Semana ---------- */
+/* ---------- Menú sencillo: 2 opciones por tiempo, alternadas ---------- */
+const SDAYS = { a: [0, 2, 4, 6], b: [1, 3, 5] };
+const dayAbbr = ds => ds.map(d => DIA[d].slice(0, 2)).join(' · ');
+const simple = () => (S.wk && S.wk.simple) || {};
+function applySimple(map) {
+  const cur = simple(), patch = {}, keys = {};
+  for (const t in map) {
+    const nv = { ...(cur[t] || {}) };
+    for (const w of ['a', 'b']) {
+      if (!(w in map[t])) continue;
+      const r = map[t][w] ? byId(map[t][w]) : null; nv[w] = r ? r.id : null;
+      for (const d of SDAYS[w]) patch[`${d}_${t}`] = r ? slotVal(r) : null;
+    }
+    keys[t] = nv;
+  }
+  S.wk = { ...(S.wk || {}), simple: { ...cur, ...keys } };
+  writeSlots(patch);
+  setKeys('weeks/' + S.week, 'simple', keys);
+}
+function simpleHTML() {
+  const sim = simple(), sl = slots(), rs = rows();
+  const any = rs.some(t => sim[t] && (sim[t].a || sim[t].b));
+  const cards = rs.map(t => {
+    const c = sim[t] || {};
+    const row = w => {
+      const r = c[w] ? byId(c[w]) : null;
+      const changed = r && SDAYS[w].some(d => !sl[`${d}_${t}`] || sl[`${d}_${t}`].mid !== r.id);
+      return `<button class="sopt ${r ? '' : 'empty'}" data-act="simple-pick" data-t="${t}" data-w="${w}"><span class="ab">${w.toUpperCase()}</span><span class="sn">${r ? esc(r.name) : 'Elegir'}<small>${dayAbbr(SDAYS[w])}${changed ? ' · con cambios por día' : ''}</small></span></button>`;
+    };
+    return `<article class="simp"><h3>${D.TNAME[t]}</h3>${row('a')}${row('b')}</article>`;
+  }).join('');
+  return `<div class="acts">${any ? '' : '<button class="btn pri" data-act="simple-plan">Usar las 2 del plan</button>'}<button class="btn" data-act="simple-last">Repetir la semana pasada</button>
+    ${any ? `<button class="link" data-act="empty-week">${S.confirm === 'empty' ? '¿Seguro?' : 'Vaciar'}</button>` : ''}</div>
+    <div class="simps">${cards}</div>`;
+}
 function weekHTML() {
   const sl = slots(), rs = rows(), w0 = wdate(S.week), now = new Date(), isCur = S.week === wid(monday(now)), di = (now.getDay() + 6) % 7;
   let planned = 0; for (let d = 0; d < 7; d++) for (const t of rs) if (sl[`${d}_${t}`]) planned++;
@@ -291,12 +326,13 @@ function weekHTML() {
   const days = [0, 1, 2, 3, 4, 5, 6].map(d => `<article class="day ${isCur && d === di ? 'now' : ''}"><h3>${DIA[d]} <span>${dshort(addDays(w0, d))}</span></h3>${rs.map(t => { const v = sl[`${d}_${t}`]; return `<button class="slot ${v ? '' : 'empty'} ${v && v.mid === 'libre' ? 'libre' : ''}" data-act="slot" data-d="${d}" data-t="${t}"><span class="tl">${D.TNAME[t]}</span><span class="tn">${v ? esc(v.name) : '+'}</span></button>`; }).join('')}</article>`).join('');
   return `<div class="wrap page">
     <div class="wk"><button class="ib" data-act="wk" data-n="-1" aria-label="Semana anterior">‹</button><h2>${weekLabel(S.week)}</h2><button class="ib" data-act="wk" data-n="1" aria-label="Semana siguiente">›</button></div>
-    <div class="acts"><button class="btn pri" data-act="propose">${planned ? 'Completar' : 'Proponer semana'}</button>
+    <div class="seg2" role="tablist" aria-label="Forma de planear"><button class="${S.set.wview !== 'dias' ? 'on' : ''}" data-act="wview" data-v="simple" role="tab" aria-selected="${S.set.wview !== 'dias'}">Sencillo</button><button class="${S.set.wview === 'dias' ? 'on' : ''}" data-act="wview" data-v="dias" role="tab" aria-selected="${S.set.wview === 'dias'}">Por día</button></div>
+    ${S.set.wview !== 'dias' ? simpleHTML() : `<div class="acts"><button class="btn pri" data-act="propose">${planned ? 'Completar' : 'Proponer semana'}</button>
       <div class="prog">${planned}/${total}${libres ? ` · ${libres} libre` : ''}<div class="meter"><i style="width:${Math.round(planned / total * 100)}%"></i></div></div>
       ${isCur ? '' : '<button class="link" data-act="wk" data-n="0">Hoy</button>'}
       ${planned ? `<button class="link" data-act="empty-week">${S.confirm === 'empty' ? '¿Seguro?' : 'Vaciar'}</button>` : ''}</div>
     ${libres > 1 ? '<p class="small" style="color:var(--tom);margin:-6px 2px 12px">El plan sugiere una comida libre por semana.</p>' : ''}
-    <div class="days">${days}</div></div>`;
+    <div class="days">${days}</div>`}</div>`;
 }
 
 function superHTML() {
@@ -406,8 +442,9 @@ function swapsHTML(v) {
 function sheetHTML() {
   const sh = S.sheet;
   if (sh.k === 'pick') {
-    const { d, t } = sh, v = slots()[`${d}_${t}`], dt = addDays(wdate(S.week), d), plan = planOpts(t), sw = v ? swapsHTML(v) : '';
-    return `<header class="sh-h"><div><p class="muted" style="margin:0">${DIA[d]} ${dshort(dt)}</p><h2>${D.TNAME[t]}</h2></div><button class="x" data-act="close" aria-label="Cerrar">×</button></header>
+    const { d, t, w } = sh, dt = addDays(wdate(S.week), d), plan = planOpts(t);
+    const v = w ? (simple()[t] && simple()[t][w] ? slotVal(byId(simple()[t][w]) || { id: '', name: '' }) : null) : slots()[`${d}_${t}`], sw = v && !w ? swapsHTML(v) : '';
+    return `<header class="sh-h"><div><p class="muted" style="margin:0">${w ? `Opción ${w.toUpperCase()} · ${dayAbbr(SDAYS[w])}` : `${DIA[d]} ${dshort(dt)}`}</p><h2>${D.TNAME[t]}</h2></div><button class="x" data-act="close" aria-label="Cerrar">×</button></header>
     ${v ? `<div class="cur"><b>${esc(v.name)}</b><button class="link" data-act="clear-slot">Quitar</button></div>${sw ? `<details class="swd" ${v.sw && Object.values(v.sw).some(Boolean) ? 'open' : ''}><summary>Cambiar un ingrediente</summary>${sw}</details>` : ''}` : ''}
     ${plan.length ? `<h3>Del plan</h3><div class="sugs">${plan.map(r => `<button class="sug plan" data-act="pick" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span>Opción ${r.opt}</span></button>`).join('')}</div>` : ''}
     <h3>Otras opciones</h3><input class="search" id="psearch" type="search" placeholder="Buscar" aria-label="Buscar platillo" value="${esc(sh.q || '')}">
@@ -443,6 +480,7 @@ function sheetHTML() {
 function openSheet(sh) { S.sheet = sh; S.confirm = ''; const el = $('#sheet'); el.innerHTML = sheetHTML(); $('#scrim').hidden = false; el.scrollTop = 0; document.body.style.overflow = 'hidden'; }
 function redrawSheet(soft) { if (!S.sheet || (soft && S.sheet.k === 'form')) return; const el = $('#sheet'), y = el.scrollTop; el.innerHTML = sheetHTML(); el.scrollTop = y; }
 function closeSheet() { S.sheet = null; $('#scrim').hidden = true; document.body.style.overflow = ''; }
+function openSimplePicker(t, w) { openSheet({ k: 'pick', d: 0, t, w, q: '', order: suggest(0, t, 99).filter(x => x.r.src !== 'plan').map(x => x.r.id) }); if (!S.last) loadLast(); }
 function openPicker(d, t) { openSheet({ k: 'pick', d, t, q: '', order: suggest(d, t, 99).filter(x => x.r.src !== 'plan').map(x => x.r.id) }); if (!S.last) loadLast(); }
 
 function parseLine(line) {
@@ -472,8 +510,17 @@ const ACT = {
   'hoy-d': b => { S.hoy = { ...S.hoy, d: +b.dataset.d }; render(); },
   'hoy-t': b => { S.hoy = { ...S.hoy, t: b.dataset.t }; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { } },
   quick: b => { const r = byId(b.dataset.id); if (!r) return; writeSlots({ [`${S.hoy.d}_${S.hoy.t}`]: slotVal(r) }); },
-  pick: b => { const r = byId(b.dataset.id); if (!r) return; const { d, t } = S.sheet; writeSlots({ [`${d}_${t}`]: slotVal(r) }); closeSheet(); },
-  'clear-slot': () => { const { d, t } = S.sheet; writeSlots({ [`${d}_${t}`]: null }); closeSheet(); },
+  pick: b => { const r = byId(b.dataset.id); if (!r) return; const { d, t, w } = S.sheet; if (w) applySimple({ [t]: { [w]: r.id } }); else writeSlots({ [`${d}_${t}`]: slotVal(r) }); closeSheet(); },
+  'clear-slot': () => { const { d, t, w } = S.sheet; if (w) applySimple({ [t]: { [w]: null } }); else writeSlots({ [`${d}_${t}`]: null }); closeSheet(); },
+  wview: b => { S.set = { ...S.set, wview: b.dataset.v }; saveSettings(); },
+  'simple-pick': b => openSimplePicker(b.dataset.t, b.dataset.w),
+  'simple-plan': () => { const m = {}; for (const t of rows()) { const o = planOpts(t); if (o.length) m[t] = { a: o[0].id, b: (o[1] || o[0]).id }; } applySimple(m); toast('Listo: las 2 opciones del plan, alternadas'); },
+  'simple-last': async () => {
+    const w = await ST.get('weeks/' + wid(addDays(wdate(S.week), -7))), m = (w && w.simple) || null;
+    if (!m || !Object.values(m).some(x => x && (x.a || x.b))) return toast('La semana pasada no tiene menú sencillo');
+    const clean = {}; for (const t of rows()) if (m[t]) clean[t] = { a: m[t].a && byId(m[t].a) ? m[t].a : null, b: m[t].b && byId(m[t].b) ? m[t].b : null };
+    applySimple(clean); toast('Listo: el mismo menú de la semana pasada');
+  },
   propose: () => propose(),
   'empty-week': () => { armConfirm('empty', () => { S.wk = { slots: {} }; run(ST.set('weeks/' + S.week, { slots: {} })); toast('Semana vaciada'); }); render(); },
   chk: b => toggleCheck(b.dataset.k),
@@ -529,7 +576,7 @@ document.addEventListener('submit', e => {
     parts.forEach(n => { const id = rid(), a = guessAisle(n), data = { name: n.slice(0, 80), a: a === 'D' ? 'O' : a, done: false, by: S.uid, at: Date.now() }; S.items = [...S.items, { id, ...data }]; run(ST.set('items/' + id, data)); });
     f.reset(); render(); const i = $('#additem'); if (i) i.focus(); toast(parts.length > 1 ? `Agregué ${parts.length} cosas` : `Agregado: ${parts[0]}`);
   }
-  if (k === 'free') { const n = String(fd.get('n') || '').trim(); if (!n) return; const { d, t } = S.sheet, id = 'r' + rid(); const c = saveRecipe(id, { name: n, t: [t], a: [], n: [], note: '', by: S.uid, at: Date.now() }); writeSlots({ [`${d}_${t}`]: slotVal(c) }); closeSheet(); toast('Listo. Ponle ingredientes en Recetas para que salga en la lista.'); }
+  if (k === 'free') { const n = String(fd.get('n') || '').trim(); if (!n) return; const { d, t, w } = S.sheet, id = 'r' + rid(); const c = saveRecipe(id, { name: n, t: [t], a: [], n: [], note: '', by: S.uid, at: Date.now() }); if (w) applySimple({ [t]: { [w]: c.id } }); else writeSlots({ [`${d}_${t}`]: slotVal(c) }); closeSheet(); toast('Listo. Ponle ingredientes en Recetas para que salga en la lista.'); }
   if (k === 'recipe') {
     const id = S.sheet.id || ('r' + rid()), old = S.sheet.id ? byId(S.sheet.id) : null;
     const pl = s => String(s || '').split('\n').map(parseLine).filter(Boolean).slice(0, 30);
