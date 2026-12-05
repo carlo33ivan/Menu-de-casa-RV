@@ -152,10 +152,11 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center}
 .done .box{background:var(--leaf2);border-color:var(--leaf2)}
 .done .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.nm{font-weight:600}.nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.nm{font-weight:600}.nm small{display:block;font-weight:400;font-size:13px;color:var(--mute);line-height:1.35;margin-top:1px}
 .qt{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-size:15px;text-align:right}
 .done .nm{text-decoration:line-through;color:var(--mute)}
-.del{border:0;background:none;color:var(--mute);width:44px;height:44px;font-size:20px}
+.del{border:0;background:none;color:var(--mute);width:44px;height:44px;font-size:20px;flex:none}
+.del.more{font-size:24px;color:var(--leaf2)}
 details.cart{margin-top:16px}
 details.cart summary{cursor:pointer;font-weight:800;padding:10px 0;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}

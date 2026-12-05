@@ -124,10 +124,12 @@ function buildList() {
   if (!any) return { items: [], staples: [] };
   for (let d = 0; d < 7; d++) for (const t of rows()) {
     for (const p of portionsFor(t, sl[`${d}_${t}`])) for (const i of p.ing) {
+      const dish = p.r.name;
       if (i.u === '-') { staples[slug(i.n)] = i.n; continue; }
       const b = D.BUY[i.n], n = b ? b.n : i.n, u = b ? b.u : i.u, q = i.q * p.count * (b ? b.k : 1);
-      const key = slug(n + '_' + u), g = agg[key] || (agg[key] = { key, n, u, a: i.a, q: 0, uses: 0, est: true, cooked: b && i.n !== n ? i.n : '' });
+      const key = slug(n + '_' + u), g = agg[key] || (agg[key] = { key, n, u, a: i.a, q: 0, uses: 0, est: true, cooked: b && i.n !== n ? i.n : '', dishes: new Map() });
       g.q += q; g.uses++; if (!i.est) g.est = false;
+      const ds = g.dishes.get(dish) || { days: new Set(), q: 0 }; ds.days.add(d); ds.q += q; g.dishes.set(dish, ds);
     }
   }
   return { items: Object.values(agg).sort((a, b) => a.n.localeCompare(b.n, 'es')), staples: Object.entries(staples).map(([key, n]) => ({ key: 's_' + key, n })).sort((a, b) => a.n.localeCompare(b.n, 'es')) };
@@ -337,10 +339,11 @@ function weekHTML() {
 
 function superHTML() {
   const L = buildList(), ck = (S.list && S.list.checked) || {};
-  const entries = [...L.items.map(i => ({ k: 'g', key: i.key, n: i.n, a: i.a, q: fmtBuy(i.q, i.u, i.n), sub: i.cooked ? `crudo · el plan lo pesa cocido` : i.est ? 'aprox.' : '', done: !!ck[i.key] })),
+  const dishText = i => { const ns = [...i.dishes.entries()].sort((a, b) => b[1].days.size - a[1].days.size).map(x => x[0]); return ns.length <= 2 ? ns.join(' · ') : `${ns.slice(0, 2).join(' · ')} y ${ns.length - 2} más`; };
+  const entries = [...L.items.map(i => ({ k: 'g', key: i.key, n: i.n, a: i.a, q: fmtBuy(i.q, i.u, i.n), sub: dishText(i) + (i.cooked ? ' · se compra crudo' : i.est ? ' · aprox.' : ''), done: !!ck[i.key] })),
     ...S.items.map(i => ({ k: 'm', id: i.id, n: i.name, a: D.AISLE[i.a] ? i.a : 'O', q: '', sub: `lo agregó ${who(i.by)}`, done: !!i.done }))];
   const pend = entries.filter(e => !e.done), done = entries.filter(e => e.done);
-  const row = e => `<li class="row ${e.done ? 'done' : ''}"><button class="ck" data-act="${e.k === 'g' ? 'chk' : 'ichk'}" data-k="${esc(e.key || e.id)}" aria-pressed="${e.done}"><span class="box"></span><span class="nm">${esc(e.n)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span><span class="qt">${esc(e.q)}</span></button>${e.k === 'm' ? `<button class="del" data-act="idel" data-k="${esc(e.id)}" aria-label="Quitar ${esc(e.n)}">×</button>` : ''}</li>`;
+  const row = e => `<li class="row ${e.done ? 'done' : ''}"><button class="ck" data-act="${e.k === 'g' ? 'chk' : 'ichk'}" data-k="${esc(e.key || e.id)}" aria-pressed="${e.done}"><span class="box"></span><span class="nm">${esc(e.n)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span><span class="qt">${esc(e.q)}</span></button>${e.k === 'm' ? `<button class="del" data-act="idel" data-k="${esc(e.id)}" aria-label="Quitar ${esc(e.n)}">×</button>` : `<button class="del more" data-act="uses" data-k="${esc(e.key)}" aria-label="En qué platillos va ${esc(e.n)}">›</button>`}</li>`;
   const groups = D.ORDER.map(a => { const xs = pend.filter(e => e.a === a); return xs.length ? `<h2 class="sec">${D.AISLE[a]}<span>${xs.length}</span></h2><ul class="list">${xs.map(row).join('')}</ul>` : ''; }).join('');
   const pct = entries.length ? Math.round(done.length / entries.length * 100) : 0, A = +S.set.adults, K = +S.set.kids;
   const ppl = [A ? `${A} ${A === 1 ? 'adulto' : 'adultos'}` : '', K ? `${K} ${K === 1 ? kidLabel() : 'niños'}` : ''].filter(Boolean).join(' y ');
@@ -452,6 +455,14 @@ function sheetHTML() {
     <div class="acts" style="margin-top:12px"><button class="btn" data-act="pick" data-id="libre">Comida libre</button></div>
     <form class="free" data-form="free"><input name="n" required maxlength="80" placeholder="Otra cosa…" aria-label="Escribir otro platillo"><button class="btn">Usar</button></form>`;
   }
+  if (sh.k === 'uses') {
+    const it = buildList().items.find(x => x.key === sh.key);
+    if (!it) return '<p>Ya no está en la lista.</p><button class="btn" data-act="close">Cerrar</button>';
+    const rowsU = [...it.dishes.entries()].sort((a, b) => [...a[1].days][0] - [...b[1].days][0]);
+    return `<header class="sh-h"><div><p class="muted" style="margin:0">${esc(fmtBuy(it.q, it.u, it.n))} en la semana</p><h2>${esc(it.n)}</h2></div><button class="x" data-act="close" aria-label="Cerrar">×</button></header>
+    ${it.cooked ? `<p class="muted">Se compra crudo; en las recetas va como ${esc(it.cooked)}.</p>` : ''}
+    <ul class="ings">${rowsU.map(([name, x]) => `<li><span class="q">${esc(fmtQ(x.q, it.u))}</span><span><b>${esc(name)}</b><br><span class="small muted">${[...x.days].sort().map(d => DIA[d]).join(', ')}</span></span></li>`).join('')}</ul>`;
+  }
   if (sh.k === 'rec') {
     const r = byId(sh.id); if (!r) return '<p>Esta receta ya no existe.</p><button class="btn" data-act="close">Cerrar</button>';
     const tsAll = rows(), first = tsAll.find(t => r.t.includes(t)) || tsAll[0];
@@ -533,6 +544,7 @@ const ACT = {
     shareText(lines.join('\n'), 'Lista del súper');
   },
   rview: b => { S.rview = b.dataset.v; render(); },
+  uses: b => openSheet({ k: 'uses', key: b.dataset.k }),
   filter: b => { S.rf = b.dataset.f; render(); },
   recipe: b => openSheet({ k: 'rec', id: b.dataset.id }),
   'new-recipe': () => openSheet({ k: 'form' }),
