@@ -1,0 +1,17 @@
+{
+  "name": "Menú de Casa RV — menú semanal y súper",
+  "short_name": "Menú de Casa RV",
+  "description": "Menú semanal saludable según el plan del nutriólogo y lista del súper compartida en familia.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f5c3f",
+  "theme_color": "#1f5c3f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
