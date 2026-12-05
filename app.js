@@ -551,7 +551,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPromp
 /* ---------- entrada: cuenta y hogar ---------- */
 const gate = $('#gate'), gin = $('#gateIn');
 const pendingJoin = (() => { const q = new URLSearchParams(location.search).get('unirse'); if (q) { try { localStorage.setItem('menu-casa-join', q); } catch (e) { } history.replaceState(null, '', location.pathname + location.hash); } try { return localStorage.getItem('menu-casa-join') || ''; } catch (e) { return q || ''; } })();
-function showGate(html) { gin.innerHTML = `<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" fill="#9be36f"/><path d="M5 19l8-8" stroke="#1f5c3f" stroke-width="1.6" stroke-linecap="round"/></svg>${html}`; gate.hidden = false; }
+function showGate(html) { gin.innerHTML = `<div class="glogo"><img src="icons/logo.png" alt="Menú de Casa RV"></div>${html}`; gate.hidden = false; }
 function hideGate() { gate.hidden = true; }
 function loginGate(msg) {
   showGate(`<h1>Menú de Casa RV</h1><p>${pendingJoin ? 'Te invitaron a un hogar. Entra o crea tu cuenta para unirte.' : 'El menú de la semana y la lista del súper, compartidos en casa.'}</p>

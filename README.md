@@ -52,7 +52,7 @@ El repo público solo contiene recetas y porciones. Nombres, pesos, edades y sup
 - **Android (Chrome):** menú ⋮ → Instalar app.
 
 ## Actualizar
-Al cambiar archivos, sube `V = 'menu-casa-v4'` en `sw.js` (p. ej. `v5`) para que los teléfonos descarguen la versión nueva. Los datos no se pierden.
+Al cambiar archivos, sube `V = 'menu-casa-v5'` en `sw.js` (p. ej. `v6`) para que los teléfonos descarguen la versión nueva. Los datos no se pierden.
 
 ## Cómo funciona
 - **Hoy:** abre en el tiempo que toca según la hora (desayuno hasta 11:00, comida hasta 17:00, colación hasta 19:30, cena hasta 22:30; después, el desayuno de mañana). Muestra el total a preparar y lo de cada quien.

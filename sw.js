@@ -1,9 +1,9 @@
 // Service worker: la app abre y funciona sin conexión (los datos del hogar se guardan en el teléfono).
 // Sube el número de versión cuando cambies archivos para forzar la actualización.
-const V = 'menu-casa-v4';
+const V = 'menu-casa-v5';
 const FONTS = 'menu-casa-fonts';
 const SHELL = ['./', './index.html', './app.js', './data.js', './sync.js', './supabase-config.js', './vendor/supabase.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
