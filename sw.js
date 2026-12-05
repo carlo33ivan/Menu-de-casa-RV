@@ -1,12 +1,13 @@
-// Service worker: la app abre y funciona sin conexión (los datos del hogar se guardan en el teléfono).
-// Sube el número de versión cuando cambies archivos para forzar la actualización.
-const V = 'menu-casa-v5';
+// Service worker: la app abre sin conexión y se actualiza sola cuando hay internet.
+// Sube el número de versión cuando cambies archivos.
+const V = 'menu-casa-v6';
 const FONTS = 'menu-casa-fonts';
 const SHELL = ['./', './index.html', './app.js', './data.js', './sync.js', './supabase-config.js', './vendor/supabase.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.png'];
+  './manifest.webmanifest', './icons/rv-192.png', './icons/rv-512.png', './icons/rv-apple-180.png', './icons/rv-logo.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' evita guardar archivos viejos que el navegador tenga en su caché HTTP
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -15,17 +16,24 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// Con internet: primero la red (siempre la versión más nueva) con 4 s de espera máxima; sin internet: la copia guardada.
+async function networkFirst(req) {
+  const c = await caches.open(V);
+  try {
+    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+    if (res.ok) c.put(req, res.clone());
+    return res;
+  } catch (e) {
+    return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? c.match('./index.html') : Response.error());
+  }
+}
+
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
-    // stale-while-revalidate: abre al instante y se actualiza en segundo plano
-    e.respondWith(caches.open(V).then(async c => {
-      const hit = await c.match(r, { ignoreSearch: true });
-      const net = fetch(r).then(res => { if (res.ok) c.put(r, res.clone()); return res; }).catch(() => hit);
-      return hit || net;
-    }));
+    e.respondWith(networkFirst(r));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith(caches.open(FONTS).then(async c => {
       const hit = await c.match(r);

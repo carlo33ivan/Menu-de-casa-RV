@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Menú de Casa RV">
 <meta name="description" content="Menú semanal saludable y lista del súper compartida para la familia.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="preload" href="icons/logo.png" as="image">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/rv-192.png">
+<link rel="preload" href="icons/rv-logo.png" as="image">
+<link rel="apple-touch-icon" href="icons/rv-apple-180.png">
 <title>Menú de Casa RV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,8 +41,8 @@ h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
 .bar{background:var(--leaf);color:#f3f8ef;padding-top:var(--st)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
-.mark{background:#faf8f3;border-radius:10px;width:46px;height:34px;display:grid;place-items:center;flex:none}
-.mark img{width:38px;height:auto;display:block}
+.mark{display:grid;place-items:center;flex:none}
+.mark img{width:46px;height:auto;display:block}
 .sync{font-size:13px;display:flex;align-items:center;gap:6px;opacity:.92;white-space:nowrap}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#c9d6cc}
 .sync.ok::before{background:#9be36f}.sync.warn::before{background:#ffb35c}
@@ -238,8 +238,7 @@ details.cart summary{cursor:pointer;font-weight:800;padding:10px 0;color:var(--m
 /* entrada */
 .gate{position:fixed;inset:0;z-index:20;background:var(--leaf);color:#f3f8ef;overflow:auto;padding:calc(28px + var(--st)) 18px calc(28px + var(--sb))}
 .gate .in{max-width:420px;margin:0 auto}
-.gate .glogo{background:#faf8f3;border-radius:22px;width:120px;height:88px;display:grid;place-items:center}
-.gate .glogo img{width:100px;height:auto}
+.gate .glogo img{width:132px;height:auto;display:block}
 .gate h1{font-size:clamp(32px,8vw,44px);font-weight:800;margin:14px 0 6px}
 .gate p{color:#cfe6c1;margin:0 0 18px}
 .gate .card{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;margin-bottom:14px}
@@ -252,7 +251,7 @@ details.cart summary{cursor:pointer;font-weight:800;padding:10px 0;color:var(--m
 </head>
 <body>
 <header class="bar"><div class="wrap">
-  <div class="brand"><span class="mark"><img src="icons/logo.png" alt=""></span>Menú de Casa RV</div>
+  <div class="brand"><span class="mark"><img src="icons/rv-logo.png" alt=""></span>Menú de Casa RV</div>
   <div class="hr"><span id="sync" class="sync">Abriendo…</span><a href="#casa" class="gear" aria-label="Casa y ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1z"/></svg></a></div>
 </div></header>
 
@@ -272,7 +271,13 @@ details.cart summary{cursor:pointer;font-weight:800;padding:10px 0;color:var(--m
 
 <script type="module" src="app.js"></script>
 <script>
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  // Cuando llega una versión nueva, recarga una sola vez para mostrarla.
+  const had = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
+}
 </script>
 </body>
 </html>

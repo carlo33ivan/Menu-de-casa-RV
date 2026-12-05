@@ -13,7 +13,7 @@ PWA estática (HTML + JS, sin build) para la comida de la semana según el plan 
 - `supabase-config.js` — **aquí pegas la URL y la llave anon de tu proyecto**
 - `supabase.sql` — tablas, políticas RLS y funciones (se pega una vez en el SQL Editor)
 - `vendor/supabase.js` — supabase-js 2.120.0 empaquetado (sin CDN, se guarda para uso sin conexión)
-- `sw.js`, `manifest.webmanifest`, `icons/` — instalación como app y modo sin conexión
+- `sw.js`, `manifest.webmanifest`, `icons/` — instalación como app, modo sin conexión y actualización automática
 
 ## 1. Preparar Supabase (una sola vez)
 Puedes usar un proyecto que ya tengas: todo lleva el prefijo `mc_` y no toca tus otras tablas.
@@ -52,7 +52,7 @@ El repo público solo contiene recetas y porciones. Nombres, pesos, edades y sup
 - **Android (Chrome):** menú ⋮ → Instalar app.
 
 ## Actualizar
-Al cambiar archivos, sube `V = 'menu-casa-v5'` en `sw.js` (p. ej. `v6`) para que los teléfonos descarguen la versión nueva. Los datos no se pierden.
+Al cambiar archivos, sube `V = 'menu-casa-v6'` en `sw.js` (p. ej. `v7`) para que los teléfonos descarguen la versión nueva. Los datos no se pierden.
 
 ## Cómo funciona
 - **Hoy:** abre en el tiempo que toca según la hora (desayuno hasta 11:00, comida hasta 17:00, colación hasta 19:30, cena hasta 22:30; después, el desayuno de mañana). Muestra el total a preparar y lo de cada quien.
