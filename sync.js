@@ -64,6 +64,7 @@ export async function initCloud(onUser, onRecovery) {
 }
 
 const AUTH_MSG = [
+  [/anonymous sign-?ins are disabled/i, 'Falta activar "Allow anonymous sign-ins" en Supabase → Authentication → Sign In / Providers.'],
   [/invalid login credentials/i, 'Correo o contraseña incorrectos.'],
   [/email not confirmed/i, 'Falta confirmar tu correo: abre el enlace que te llegó y vuelve a entrar.'],
   [/already registered|already exists/i, 'Ya existe una cuenta con ese correo: entra con él.'],
@@ -77,6 +78,14 @@ export const authError = e => { const m = (e && (e.message || e.error_descriptio
 const ok = r => { if (r.error) throw r.error; return r.data; };
 const here = () => location.origin + location.pathname;
 
+// Entrar sin correo: sesión anónima de Supabase; el acceso a la casa lo da el código de invitación.
+export async function signInAnon(name) {
+  if (name) ls.set('menu-casa-name', name);
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { if (name) sb.auth.updateUser({ data: { name } }).catch(() => { }); return; }
+  ok(await sb.auth.signInAnonymously({ options: { data: { name } } }));
+}
+export const isAnon = () => !!(user && user.is_anonymous);
 export async function signIn(email, pw) { ok(await sb.auth.signInWithPassword({ email, password: pw })); }
 export async function signUp(email, pw, name) {
   if (name) ls.set('menu-casa-name', name);

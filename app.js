@@ -389,9 +389,9 @@ function casaHTML() {
   const link = cloud ? `${location.origin}${location.pathname}?unirse=${S.hid}` : '';
   const hogar = cloud ? `<div class="panel"><h2>${esc((hh && hh.name) || 'Casa')}</h2>
       <p>${hh ? (hh.members || []).map(id => esc(id === S.uid ? `${S.names[id] || 'Tú'} (tú)` : (S.names[id] || 'Alguien'))).join(' · ') : 'Cargando…'}</p>
-      <p class="small muted">Para invitar a alguien, mándale este enlace: crea su cuenta con su correo y queda unido al hogar.</p>
+      <p class="small muted">Mándale este enlace a tu pareja: escribe su nombre y queda unida. Guarden el enlace o el código: con él vuelven a entrar si cambian de teléfono.</p>
       <div class="code">${esc(S.hid)}</div>
-      <div class="acts" style="margin-top:10px"><button class="btn leaf" data-act="invite" data-link="${esc(link)}">${navigator.share ? 'Compartir invitación' : 'Copiar invitación'}</button><button class="link" data-act="logout">Cerrar sesión</button></div></div>`
+      <div class="acts" style="margin-top:10px"><button class="btn leaf" data-act="invite" data-link="${esc(link)}">${navigator.share ? 'Compartir invitación' : 'Copiar invitación'}</button><button class="link" data-act="logout">${S.confirm === 'logout' ? '¿Seguro? Guarda antes el código' : Y.isAnon() ? 'Salir de este teléfono' : 'Cerrar sesión'}</button></div></div>`
     : `<div class="panel"><h2>Modo local</h2><p>Por ahora todo se guarda solo en este teléfono. Para compartir el menú y la lista en tiempo real, conecta tu proyecto de Supabase siguiendo los pasos del README (unos 10 minutos).</p></div>`;
   return `<div class="wrap page"><h1>Casa</h1>
   ${hogar}
@@ -542,7 +542,7 @@ const ACT = {
   fav: b => { toggleFav(b.dataset.id); redrawSheet(); render(); },
   assign: () => { const r = byId(S.sheet.id); if (!r) return; const d = +$('#adDay').value, t = $('#adT').value; writeSlots({ [`${d}_${t}`]: slotVal(r) }); toast(`${r.name} → ${DIA[d]}, ${tLabel(t).toLowerCase()}`); closeSheet(); },
   invite: b => shareText('Te invito a nuestro Menú de Casa RV: menú de la semana y lista del súper compartida.', 'Menú de Casa RV', b.dataset.link),
-  logout: () => armConfirm('logout', () => { stopAll(); Y.logout(); }),
+  logout: () => { armConfirm('logout', () => { stopAll(); Y.logout(); }); render(); },
   install: async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; S.installable = false; render(); },
   update: async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) { await r.update(); toast('Listo: si hay versión nueva se aplica al reabrir'); } else toast('Sin service worker en esta vista'); } catch (e) { toast('No se pudo revisar'); } },
   close: () => closeSheet(),
@@ -600,6 +600,34 @@ const gate = $('#gate'), gin = $('#gateIn');
 const pendingJoin = (() => { const q = new URLSearchParams(location.search).get('unirse'); if (q) { try { localStorage.setItem('menu-casa-join', q); } catch (e) { } history.replaceState(null, '', location.pathname + location.hash); } try { return localStorage.getItem('menu-casa-join') || ''; } catch (e) { return q || ''; } })();
 function showGate(html) { gin.innerHTML = `<div class="glogo"><img src="icons/rv-logo.png" alt="Menú de Casa RV"></div>${html}`; gate.hidden = false; }
 function hideGate() { gate.hidden = true; }
+function welcomeGate(msg) {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('menu-casa-name') || '""'); } catch (e) { return ''; } })();
+  showGate(`<h1>Menú de Casa RV</h1><p>${pendingJoin ? 'Te invitaron a su casa.' : 'El menú de la semana y la lista del súper, compartidos en casa.'}</p>
+  <form class="card" id="fHi"><h2>¿Cómo te llamas?</h2>
+    <div class="field"><input id="gname" name="name" required maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(saved)}" aria-label="Tu nombre"></div>
+    ${pendingJoin ? '<button class="btn pri full" name="go" value="join">Entrar a la casa</button>'
+      : `<button class="btn pri full" name="go" value="new">Crear nuestra casa</button><div class="or">o, si ya la creó tu pareja</div>
+      <div class="field"><input id="gc" name="code" autocomplete="off" placeholder="Pega aquí el enlace o código" aria-label="Código de invitación"></div><button class="btn full" name="go" value="join">Unirme</button>`}
+    <p class="err" id="gErr">${esc(msg || '')}</p></form>
+  <button class="lk" id="gMail" type="button">Entrar con correo y contraseña</button>`);
+  const err = m => { $('#gErr').textContent = m; };
+  $('#gMail').onclick = () => loginGate();
+  $('#fHi').onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), go = (e.submitter && e.submitter.value) || 'join', name = String(f.get('name') || '').trim();
+    let code = pendingJoin || String(f.get('code') || ''); const m = code.match(/unirse=([a-z0-9]+)/i); if (m) code = m[1];
+    if (go === 'join' && !code.trim()) return err('Pega el enlace o código que te mandaron.');
+    e.target.querySelectorAll('button').forEach(b => b.disabled = true); err('');
+    S.gateBusy = true;
+    try {
+      await Y.signInAnon(name);
+      const hid = go === 'new' ? await Y.createHousehold('Casa') : await Y.joinHousehold(code);
+      try { localStorage.removeItem('menu-casa-join'); } catch (x) { }
+      S.gateBusy = false; enterHousehold(hid);
+      toast(go === 'new' ? 'Casa creada. Invita a tu pareja desde la casita de arriba.' : 'Listo, ya están conectados');
+    } catch (x) { S.gateBusy = false; err(x && x.message && !x.code ? x.message : Y.authError(x)); e.target.querySelectorAll('button').forEach(b => b.disabled = false); }
+  };
+}
 function loginGate(msg) {
   showGate(`<h1>Menú de Casa RV</h1><p>${pendingJoin ? 'Te invitaron a un hogar. Entra o crea tu cuenta para unirte.' : 'El menú de la semana y la lista del súper, compartidos en casa.'}</p>
   <form class="card" id="fLogin"><h2>Entrar</h2>
@@ -608,7 +636,8 @@ function loginGate(msg) {
     <div class="field" id="gnWrap" hidden><label for="gn">Tu nombre</label><input id="gn" name="name" autocomplete="given-name" maxlength="30" placeholder="Así te verá tu familia"></div>
     <button class="btn pri full" id="gGo">Entrar</button>
     <p class="err" id="gErr">${esc(msg || '')}</p></form>
-  <button class="lk" id="gToggle" type="button">¿Primera vez? Crear cuenta</button> · <button class="lk" id="gReset" type="button">Olvidé mi contraseña</button>`);
+  <button class="lk" id="gToggle" type="button">¿Primera vez? Crear cuenta</button> · <button class="lk" id="gReset" type="button">Olvidé mi contraseña</button><br><button class="lk" id="gNoMail" type="button">← Entrar sin correo</button>`);
+  $('#gNoMail').onclick = () => welcomeGate();
   let mode = 'in';
   const err = m => { $('#gErr').textContent = m; };
   $('#gToggle').onclick = () => { mode = mode === 'in' ? 'up' : 'in'; $('#gnWrap').hidden = mode === 'in'; $('#gGo').textContent = mode === 'in' ? 'Entrar' : 'Crear cuenta'; $('#gToggle').textContent = mode === 'in' ? '¿Primera vez? Crear cuenta' : 'Ya tengo cuenta'; $('#gp').autocomplete = mode === 'in' ? 'current-password' : 'new-password'; $('#fLogin h2').textContent = mode === 'in' ? 'Entrar' : 'Crear cuenta'; };
@@ -648,8 +677,9 @@ function enterHousehold(hid) {
 async function onUser(u) {
   S.pendingUser = u;
   if (S.recovering) return;
-  if (!u) { stopAll(); S.uid = ''; ST = null; loginGate(); return; }
+  if (!u) { stopAll(); S.uid = ''; ST = null; welcomeGate(); return; }
   S.uid = u.uid;
+  if (S.gateBusy) return; // la pantalla de bienvenida termina de entrar sola
   showGate('<h1>Menú de Casa RV</h1><p>Abriendo su hogar…</p>');
   let hid = null;
   try { hid = await Y.myHousehold(); } catch (e) { }

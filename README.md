@@ -27,8 +27,8 @@ Puedes usar un proyecto que ya tengas: todo lleva el prefijo `mc_` y no toca tus
    };
    ```
    La llave anon es pública por diseño. **Nunca** pongas la `service_role` / secret.
-3. **Authentication → URL Configuration → Redirect URLs**: agrega `https://carlo33ivan.github.io/Menu-de-casa-RV/` (para los correos de confirmación y de cambio de contraseña). Si el proyecto es solo para esta app, ponla también como *Site URL*.
-4. **Authentication → Sign In / Providers → Email**: déjalo activo. Si no quieren confirmar el correo al registrarse, apaga *Confirm email*; si lo dejan, cada quien confirma una vez desde su correo.
+3. **Authentication → Sign In / Providers**: activa **Allow anonymous sign-ins**. Así se entra solo con el nombre, sin correo: el acceso a la casa lo da el enlace/código de invitación.
+4. (Opcional, solo si quieren entrar también con correo y contraseña) en **Email** apaga *Confirm email* y agrega `https://carlo33ivan.github.io/Menu-de-casa-RV/` en **Authentication → URL Configuration → Redirect URLs**.
 
 Nota: en el plan gratuito, Supabase pausa los proyectos que pasan 7 días sin actividad; usar la app a diario lo mantiene activo.
 
@@ -43,9 +43,11 @@ El repo público solo contiene recetas y porciones. Nombres, pesos, edades y sup
 **Probar en local:** `python3 -m http.server 8000` y abre http://localhost:8000 (agrega también `http://localhost:8000` a Redirect URLs si vas a probar los correos).
 
 ## 3. Usarla entre dos
-1. Tú: abre la app → **Crear cuenta** → **Crear un hogar nuevo**.
+1. Tú: abre la app → escribe tu nombre → **Crear nuestra casa**.
 2. Toca la casita (arriba a la derecha) → **Compartir invitación** y mándala por WhatsApp.
-3. Tu esposa abre el enlace, crea su cuenta y queda unida al hogar automáticamente.
+3. Tu esposa abre el enlace → escribe su nombre → **Entrar a la casa**.
+
+Guarden ese enlace: si cambian de teléfono o borran los datos del navegador, al abrirlo vuelven a entrar a la misma casa con todo su menú.
 
 ## Instalar en el teléfono
 - **iPhone (Safari):** Compartir → Agregar a pantalla de inicio.
