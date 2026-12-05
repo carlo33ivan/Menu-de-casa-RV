@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión y se actualiza sola cuando hay internet.
 // Sube el número de versión cuando cambies archivos.
-const V = 'menu-casa-v12';
+const V = 'menu-casa-v13';
 const FONTS = 'menu-casa-fonts';
 const SHELL = ['./', './index.html', './app.js', './data.js', './sync.js', './supabase-config.js', './vendor/supabase.js',
   './manifest.webmanifest', './icons/rv-192.png', './icons/rv-512.png', './icons/rv-apple-180.png', './icons/rv-logo.png'];
@@ -20,7 +20,11 @@ self.addEventListener('activate', e => {
 async function networkFirst(req) {
   const c = await caches.open(V);
   try {
-    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+    // Safari no siempre acepta opciones sobre una petición de navegación: se arma una nueva con la URL
+    let fresh;
+    try { fresh = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(req, { cache: 'no-cache' }); }
+    catch (e) { fresh = req; }
+    const res = await Promise.race([fetch(fresh), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch (e) {

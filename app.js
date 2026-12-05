@@ -2,7 +2,7 @@
 import * as D from './data.js';
 import * as Y from './sync.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.3.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -410,7 +410,7 @@ function casaHTML() {
   </form>
   <div class="panel"><h2>La app</h2>
     <p class="small muted">Versión ${VERSION} · ${cloud ? 'sincronizada con Supabase' : 'modo local'}</p>
-    <div class="acts" style="margin:8px 0 0"><button class="btn" data-act="install" id="installBtn" ${S.installable ? '' : 'hidden'}>Instalar app</button><button class="btn" data-act="update">Buscar actualización</button></div>
+    <div class="acts" style="margin:8px 0 0"><button class="btn" data-act="install" id="installBtn" ${S.installable ? '' : 'hidden'}>Instalar app</button><button class="btn" data-act="update">Forzar actualización</button></div>
     <p class="small muted">iPhone: Safari → Compartir → Agregar a pantalla de inicio. Android: menú ⋮ → Instalar app.</p></div></div>`;
 }
 
@@ -556,7 +556,16 @@ const ACT = {
   invite: b => shareText('Te invito a nuestro Menú de Casa RV: menú de la semana y lista del súper compartida.', 'Menú de Casa RV', b.dataset.link),
   logout: () => { armConfirm('logout', () => { stopAll(); Y.logout(); }); render(); },
   install: async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; S.installable = false; render(); },
-  update: async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) { await r.update(); toast('Listo: si hay versión nueva se aplica al reabrir'); } else toast('Sin service worker en esta vista'); } catch (e) { toast('No se pudo revisar'); } },
+  update: async () => {
+    toast('Descargando la versión más nueva…');
+    try {
+      const r = await navigator.serviceWorker.getRegistration(); // solo la de esta app (no toca Mancuerna)
+      if (r) await r.unregister();
+      const ks = await caches.keys();
+      await Promise.all(ks.filter(k => k.startsWith('menu-casa')).map(k => caches.delete(k)));
+    } catch (e) { }
+    location.reload();
+  },
   close: () => closeSheet(),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { e.preventDefault(); ACT[b.dataset.act] && ACT[b.dataset.act](b, e); } });
